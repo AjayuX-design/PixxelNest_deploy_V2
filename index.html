@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PixxelNest, A studio for the details</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700;800;900&family=Manrope:wght@300;400;500;600;700;800&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    /* Palette, warm cream + coral editorial */
+    --bg: #F4EEE3;
+    --bg-soft: #EFE6D6;
+    --card: #FAF5EA;
+    --card-highlight: #F2DFC4;
+    --ink: #1C1814;
+    --ink-soft: #3A332C;
+    --muted: #8A8074;
+    --hairline: rgba(28, 24, 20, 0.10);
+    --hairline-soft: rgba(28, 24, 20, 0.06);
+    --accent: #E55A3C;
+    --accent-soft: #F18F76;
+
+    /* Type */
+    --font-display: 'Geist', 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Instrument Serif', 'Fraunces', Georgia, serif;
+
+    /* Density */
+    --section-py: clamp(80px, 10vw, 140px);
+    --container-px: clamp(20px, 4vw, 56px);
+    --container-max: 1320px;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    font-feature-settings: "ss01", "cv11";
+    overflow-x: hidden;
+  }
+
+  /* Subtle paper grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+    z-index: 1;
+  }
+
+  #root { position: relative; z-index: 2; }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+  }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.08s; }
+  .reveal-delay-2 { transition-delay: 0.16s; }
+  .reveal-delay-3 { transition-delay: 0.24s; }
+  .reveal-delay-4 { transition-delay: 0.32s; }
+  .reveal-delay-5 { transition-delay: 0.40s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  /* Hero image-slot overlays: hide the empty-state UI so the fallback
+     content shows through. The slot is still fully drop-active — a user
+     dropping an image will opaquely fill the tile and cover the fallback.
+     A tiny top-right "+" affordance hints the drop capability. */
+  image-slot.hero-slot::part(empty) { opacity: 0; pointer-events: auto; }
+  image-slot.hero-slot::part(ring)  { opacity: 0; }
+  image-slot.hero-slot {
+    z-index: 2;
+    cursor: pointer;
+  }
+  /* Text overlays inside hero tiles must sit above the image slot so
+     copy stays readable when a photo is dropped in. */
+  .hero-tile-overlay { z-index: 4; position: absolute; }
+  /* Dark scrim shown only when the tile has a photo — keeps light text
+     legible over any image. Coral/ink tiles use a dark gradient. */
+  .hero-tile-scrim {
+    position: absolute; inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s var(--ease);
+    border-radius: var(--radius-lg);
+  }
+  .hero-tile-scrim.dark {
+    background: linear-gradient(180deg, rgba(28,24,20,0.05) 0%, rgba(28,24,20,0.15) 40%, rgba(28,24,20,0.70) 100%);
+  }
+  .hero-tile-scrim.light {
+    background: linear-gradient(180deg, rgba(246,244,239,0.05) 0%, rgba(246,244,239,0.35) 45%, rgba(246,244,239,0.85) 100%);
+  }
+  .hero-tile[data-has-image="true"] .hero-tile-scrim { opacity: 1; }
+  image-slot.hero-slot::after {
+    content: '+';
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    color: currentColor;
+    font-family: var(--font-display);
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 300;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 0.25s var(--ease);
+    pointer-events: none;
+    z-index: 3;
+  }
+  image-slot.hero-slot:hover::after { opacity: 0.9; }
+  /* Cream tile: darker chrome for the "+" so it reads on the light bg. */
+  image-slot#hero-tile-cream::after {
+    background: rgba(28,24,20,0.06);
+    border-color: rgba(28,24,20,0.15);
+    color: var(--ink);
+  }
+</style>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="image_slot.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" src="tweaks_panel.jsx"></script>
+  <script type="text/babel" src="icons.jsx"></script>
+  <script type="text/babel" src="sections.jsx"></script>
+  <script type="text/babel" src="extras.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>
